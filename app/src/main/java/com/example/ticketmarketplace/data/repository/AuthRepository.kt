@@ -21,7 +21,7 @@ class AuthRepository @Inject constructor(
             response.hasErrors() ->
                 ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Something went wrong. Please try again.")
             payload?.error != null ->
-                ApiResult.Failure(payload.error.message ?: "Invalid username or password.")
+                ApiResult.Failure(payload.error.text ?: "Invalid username or password.")
             payload?.accessToken != null -> {
                 sessionManager.onLoggedIn(payload.accessToken)
                 ApiResult.Success(Unit)

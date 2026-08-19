@@ -26,7 +26,7 @@ class EventRepository @Inject constructor(
 
         return when {
             response.hasErrors() -> ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Failed to load events.")
-            result?.error != null -> ApiResult.Failure(result.error.message ?: "Failed to load events.")
+            result?.error != null -> ApiResult.Failure(result.error.text ?: "Failed to load events.")
             else -> ApiResult.Success(result?.events.orEmpty().map { it.eventSummaryFields.toDomain() })
         }
     }
@@ -37,7 +37,7 @@ class EventRepository @Inject constructor(
 
         return when {
             response.hasErrors() -> ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Search failed.")
-            result?.error != null -> ApiResult.Failure(result.error.message ?: "Search failed.")
+            result?.error != null -> ApiResult.Failure(result.error.text ?: "Search failed.")
             else -> ApiResult.Success(result?.events.orEmpty().map { it.eventSummaryFields.toDomain() })
         }
     }
@@ -48,7 +48,7 @@ class EventRepository @Inject constructor(
 
         return when {
             response.hasErrors() -> ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Failed to load event.")
-            result?.error != null -> ApiResult.Failure(result.error.message ?: "Event not found.")
+            result?.error != null -> ApiResult.Failure(result.error.text ?: "Event not found.")
             result?.event != null -> ApiResult.Success(result.event.eventDetailFields.toDomain())
             else -> ApiResult.Failure("Event not found.")
         }

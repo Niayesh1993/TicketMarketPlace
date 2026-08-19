@@ -1,7 +1,7 @@
 query SearchEvents($query: String!) {
   searchEvents(query: $query) {
     error {
-      message
+      text
     }
     events {
       ...EventSummaryFields

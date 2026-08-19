@@ -1,7 +1,7 @@
 query Events {
   events {
     error {
-      message
+      text
     }
     events {
       ...EventSummaryFields

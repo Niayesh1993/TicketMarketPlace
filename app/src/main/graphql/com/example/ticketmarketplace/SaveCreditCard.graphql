@@ -1,7 +1,7 @@
 mutation SaveCreditCard($accessToken: String!, $creditCardNumber: String!) {
   saveCreditCard(accessToken: $accessToken, creditCardNumber: $creditCardNumber) {
     error {
-      message
+      text
     }
   }
 }

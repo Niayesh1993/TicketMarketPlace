@@ -1,7 +1,7 @@
-query AuthenticatedUser($accessToken: String!) {
+mutation AuthenticatedUser($accessToken: String!) {
   authenticatedUser(accessToken: $accessToken) {
     error {
-      message
+      text
     }
     user {
       id

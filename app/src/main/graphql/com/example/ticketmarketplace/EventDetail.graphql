@@ -1,7 +1,7 @@
 query EventDetail($id: ID!) {
   event(id: $id) {
     error {
-      message
+      text
     }
     event {
       ...EventDetailFields

@@ -4,7 +4,7 @@
 mutation Checkout($accessToken: String!, $creditCardNumber: String!) {
   checkout(accessToken: $accessToken, creditCardNumber: $creditCardNumber) {
     error {
-      message
+      text
     }
   }
 }

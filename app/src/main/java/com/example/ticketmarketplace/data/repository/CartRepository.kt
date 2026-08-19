@@ -42,7 +42,7 @@ class CartRepository @Inject constructor(
             response.hasErrors() ->
                 ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Couldn't add ticket to cart.")
             payload?.error != null ->
-                ApiResult.Failure(payload.error.message ?: "Couldn't add ticket to cart.")
+                ApiResult.Failure(payload.error.text ?: "Couldn't add ticket to cart.")
             else -> {
                 val rawLines = payload?.cart?.lines.orEmpty()
                 _cartLines.value = rawLines
@@ -78,7 +78,7 @@ class CartRepository @Inject constructor(
 
         return when {
             response.hasErrors() -> ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Payment failed.")
-            payload?.error != null -> ApiResult.Failure(payload.error.message ?: "Payment failed.")
+            payload?.error != null -> ApiResult.Failure(payload.error.text ?: "Payment failed.")
             else -> {
                 _cartLines.value = emptyList()
                 ApiResult.Success(Unit)
@@ -93,7 +93,7 @@ class CartRepository @Inject constructor(
 
         return when {
             response.hasErrors() -> ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Couldn't save card.")
-            payload?.error != null -> ApiResult.Failure(payload.error.message ?: "Couldn't save card.")
+            payload?.error != null -> ApiResult.Failure(payload.error.text ?: "Couldn't save card.")
             else -> ApiResult.Success(Unit)
         }
     }
