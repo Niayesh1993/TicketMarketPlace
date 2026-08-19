@@ -1,0 +1,33 @@
+fragment TicketFields on Ticket {
+  id
+  label
+  priceCents
+  currency
+  quantityAvailable
+}
+
+fragment EventSummaryFields on Event {
+  id
+  title
+  imageUrl
+  startsAt
+  venue {
+    id
+    name
+  }
+}
+
+fragment EventDetailFields on Event {
+  id
+  title
+  description
+  imageUrl
+  startsAt
+  venue {
+    id
+    name
+  }
+  tickets {
+    ...TicketFields
+  }
+}

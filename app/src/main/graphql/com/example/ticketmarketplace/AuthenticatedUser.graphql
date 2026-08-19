@@ -1,0 +1,17 @@
+query AuthenticatedUser($accessToken: String!) {
+  authenticatedUser(accessToken: $accessToken) {
+    error {
+      message
+    }
+    user {
+      id
+      ticketWallet {
+        id
+        label
+        priceCents
+        currency
+        barcode
+      }
+    }
+  }
+}

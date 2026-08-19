@@ -1,0 +1,10 @@
+query SearchEvents($query: String!) {
+  searchEvents(query: $query) {
+    error {
+      message
+    }
+    events {
+      ...EventSummaryFields
+    }
+  }
+}

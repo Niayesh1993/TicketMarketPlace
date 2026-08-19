@@ -1,0 +1,10 @@
+# Deliberately minimal: we only need to know whether checkout succeeded.
+# After a successful checkout we re-fetch AuthenticatedUser to refresh the
+# wallet, rather than guessing at CheckoutPayload's exact success shape.
+mutation Checkout($accessToken: String!, $creditCardNumber: String!) {
+  checkout(accessToken: $accessToken, creditCardNumber: $creditCardNumber) {
+    error {
+      message
+    }
+  }
+}

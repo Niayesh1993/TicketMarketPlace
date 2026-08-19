@@ -1,0 +1,20 @@
+# NOTE: AddToCartPayload's data field is guessed as "cart" (returning the
+# updated Cart) based on the mutation's description. Same caveat as
+# Login.graphql — check Docs > AddToCartPayload if this doesn't compile.
+mutation AddTicketToCart($accessToken: String!, $ticketId: ID!) {
+  addTicketToCart(accessToken: $accessToken, ticketId: $ticketId) {
+    error {
+      message
+    }
+    cart {
+      lines {
+        ticketId
+        eventId
+        eventTitle
+        ticketLabel
+        priceCents
+        currency
+      }
+    }
+  }
+}

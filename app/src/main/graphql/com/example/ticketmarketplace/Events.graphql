@@ -1,0 +1,10 @@
+query Events {
+  events {
+    error {
+      message
+    }
+    events {
+      ...EventSummaryFields
+    }
+  }
+}

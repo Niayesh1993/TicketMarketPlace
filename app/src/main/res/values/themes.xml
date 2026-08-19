@@ -1,0 +1,5 @@
+<resources>
+    <!-- Compose owns all real theming (see ui/theme). This base style just
+         satisfies the manifest/activity theme requirement pre-Compose. -->
+    <style name="Theme.TicketMarketplace" parent="Theme.Material3.DayNight.NoActionBar" />
+</resources>
