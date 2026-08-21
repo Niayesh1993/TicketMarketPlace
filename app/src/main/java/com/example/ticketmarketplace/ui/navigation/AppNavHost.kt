@@ -18,6 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -59,7 +62,16 @@ fun AppNavHost() {
                     actions = {
                         BadgedBox(
                             badge = {
-                                if (cartCount > 0) Badge { Text(cartCount.toString()) }
+                                if (cartCount > 0) {
+                                    Badge(contentColor = Color.White) {
+                                        Text(
+                                            cartCount.toString(),
+                                            color = Color.White,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
                             }
                         ) {
                             IconButton(onClick = { navController.navigate(Screen.Cart.route) }) {
