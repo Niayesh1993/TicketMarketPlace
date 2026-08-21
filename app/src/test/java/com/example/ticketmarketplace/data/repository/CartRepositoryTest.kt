@@ -1,0 +1,182 @@
+package com.example.ticketmarketplace.data.repository
+
+import com.apollographql.apollo.ApolloCall
+import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.ApolloResponse
+import com.apollographql.apollo.api.Error
+import com.benasher44.uuid.uuid4
+import com.example.ticketmarketplace.data.model.Money
+import com.example.ticketmarketplace.data.session.SessionManager
+import com.example.ticketmarketplace.graphql.AddTicketToCartMutation
+import com.example.ticketmarketplace.graphql.CheckoutMutation
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Covers CartRepository's client-side cart logic, in particular the
+ * add/remove reconciliation bug where the server has no remove mutation
+ * and no way to fetch the cart independently of a mutation response — see
+ * the "removed line never reappears" tests below for the exact regression
+ * this was written against.
+ */
+class CartRepositoryTest {
+
+    private val apolloClient = mockk<ApolloClient>()
+    private val sessionManager = SessionManager()
+    private lateinit var repository: CartRepository
+
+    private val accessToken = "test-access-token"
+
+    @Before
+    fun setUp() {
+        sessionManager.onLoggedIn(accessToken)
+        repository = CartRepository(apolloClient, sessionManager)
+    }
+
+    private fun stubAddTicketToCart(ticketId: String, errorText: String? = null) {
+        val mutation = AddTicketToCartMutation(accessToken, ticketId)
+        val call = mockk<ApolloCall<AddTicketToCartMutation.Data>>()
+        every { apolloClient.mutation(mutation) } returns call
+
+        val data = AddTicketToCartMutation.Data(
+            addTicketToCart = AddTicketToCartMutation.AddTicketToCart(
+                error = errorText?.let { AddTicketToCartMutation.Error(it) }
+            )
+        )
+        val response = ApolloResponse.Builder(mutation, uuid4()).data(data).build()
+        coEvery { call.execute() } returns response
+    }
+
+    private fun stubAddTicketToCartTransportError(ticketId: String, errorMessage: String) {
+        val mutation = AddTicketToCartMutation(accessToken, ticketId)
+        val call = mockk<ApolloCall<AddTicketToCartMutation.Data>>()
+        every { apolloClient.mutation(mutation) } returns call
+
+        val response = ApolloResponse.Builder(mutation, uuid4())
+            .errors(listOf(Error.Builder(errorMessage).build()))
+            .build()
+        coEvery { call.execute() } returns response
+    }
+
+    private fun stubCheckout(cardNumber: String, errorText: String? = null) {
+        val mutation = CheckoutMutation(accessToken, cardNumber)
+        val call = mockk<ApolloCall<CheckoutMutation.Data>>()
+        every { apolloClient.mutation(mutation) } returns call
+
+        val data = CheckoutMutation.Data(
+            checkout = CheckoutMutation.Checkout(
+                error = errorText?.let { CheckoutMutation.Error(it) }
+            )
+        )
+        val response = ApolloResponse.Builder(mutation, uuid4()).data(data).build()
+        coEvery { call.execute() } returns response
+    }
+
+    @Test
+    fun `addTicketToCart adds a new line on first add`() = runTest {
+        stubAddTicketToCart("ticket-1")
+
+        val result = repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+
+        assertTrue(result is ApiResult.Success)
+        val lines = repository.cartLines.value
+        assertEquals(1, lines.size)
+        assertEquals("ticket-1", lines[0].ticketId)
+        assertEquals(1, lines[0].quantity)
+    }
+
+    @Test
+    fun `addTicketToCart increments quantity when the same ticket is added again`() = runTest {
+        stubAddTicketToCart("ticket-1")
+
+        repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+        repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+
+        val lines = repository.cartLines.value
+        assertEquals(1, lines.size)
+        assertEquals(2, lines[0].quantity)
+    }
+
+    @Test
+    fun `addTicketToCart returns Failure and leaves cart untouched on domain error`() = runTest {
+        stubAddTicketToCart("ticket-1", errorText = "Sold out")
+
+        val result = repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+
+        assertTrue(result is ApiResult.Failure)
+        assertEquals("Sold out", (result as ApiResult.Failure).message)
+        assertTrue(repository.cartLines.value.isEmpty())
+    }
+
+    @Test
+    fun `addTicketToCart returns Failure on transport-level GraphQL error`() = runTest {
+        stubAddTicketToCartTransportError("ticket-1", "Network hiccup")
+
+        val result = repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+
+        assertTrue(result is ApiResult.Failure)
+        assertEquals("Network hiccup", (result as ApiResult.Failure).message)
+        assertTrue(repository.cartLines.value.isEmpty())
+    }
+
+    @Test
+    fun `removeLocally removes the line without contacting the server`() = runTest {
+        stubAddTicketToCart("ticket-1")
+        repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+
+        repository.removeLocally("ticket-1")
+
+        assertTrue(repository.cartLines.value.isEmpty())
+    }
+
+    // Regression test for the bug where the server's cart (which has no
+    // remove mutation and reflects every add ever made in the account,
+    // across sessions) got treated as authoritative, so removed lines
+    // reappeared the next time anything was added.
+    @Test
+    fun `a removed ticket does not reappear when a different ticket is added afterward`() = runTest {
+        stubAddTicketToCart("ticket-1")
+        stubAddTicketToCart("ticket-2")
+
+        repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+        repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+        repository.removeLocally("ticket-1")
+        repository.addTicketToCart("ticket-2", "Techno Night", "VIP", Money(3300, "USD"))
+
+        val lines = repository.cartLines.value
+        assertEquals(1, lines.size)
+        assertEquals("ticket-2", lines[0].ticketId)
+        assertEquals(1, lines[0].quantity)
+    }
+
+    @Test
+    fun `checkout clears the cart on success`() = runTest {
+        stubAddTicketToCart("ticket-1")
+        repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+        stubCheckout("4111111111111111")
+
+        val result = repository.checkout("4111111111111111")
+
+        assertTrue(result is ApiResult.Success)
+        assertTrue(repository.cartLines.value.isEmpty())
+    }
+
+    @Test
+    fun `checkout returns Failure and keeps the cart on payment error`() = runTest {
+        stubAddTicketToCart("ticket-1")
+        repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+        stubCheckout("4111111111111111", errorText = "Card declined")
+
+        val result = repository.checkout("4111111111111111")
+
+        assertTrue(result is ApiResult.Failure)
+        assertEquals("Card declined", (result as ApiResult.Failure).message)
+        assertEquals(1, repository.cartLines.value.size)
+    }
+}
