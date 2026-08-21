@@ -26,10 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.example.ticketmarketplace.R
 import com.example.ticketmarketplace.data.model.EventSummary
 import com.example.ticketmarketplace.ui.components.TicketStubCard
 
@@ -43,14 +45,14 @@ fun EventListScreen(
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
-            Text("Marketplace", style = MaterialTheme.typography.bodySmall)
-            Text("Upcoming events", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.eyebrow_marketplace), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.events_title), style = MaterialTheme.typography.headlineSmall)
         }
 
         OutlinedTextField(
             value = uiState.query,
             onValueChange = viewModel::onQueryChange,
-            placeholder = { Text("Search events, venues…") },
+            placeholder = { Text(stringResource(R.string.events_search_placeholder)) },
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -72,7 +74,7 @@ fun EventListScreen(
                     Text(uiState.errorMessage ?: "", color = MaterialTheme.colorScheme.error)
                 }
                 uiState.events.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No events found.")
+                    Text(stringResource(R.string.events_empty))
                 }
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     items(uiState.events, key = { it.id }) { event ->

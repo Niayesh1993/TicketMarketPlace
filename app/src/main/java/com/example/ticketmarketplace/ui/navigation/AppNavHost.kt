@@ -20,6 +20,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -30,6 +31,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.ticketmarketplace.R
 import com.example.ticketmarketplace.ui.cart.CartBadgeViewModel
 import com.example.ticketmarketplace.ui.cart.CartScreen
 import com.example.ticketmarketplace.ui.checkout.CheckoutScreen
@@ -76,7 +78,7 @@ fun AppNavHost() {
                             }
                         ) {
                             IconButton(onClick = { navController.navigate(Screen.Cart.route) }) {
-                                Icon(Icons.Default.ShoppingCart, contentDescription = "Cart")
+                                Icon(Icons.Default.ShoppingCart, contentDescription = stringResource(R.string.cart_content_description))
                             }
                         }
                     }
@@ -96,7 +98,7 @@ fun AppNavHost() {
                             }
                         },
                         icon = { Icon(Icons.Default.Event, contentDescription = null) },
-                        label = { Text("Events") }
+                        label = { Text(stringResource(R.string.nav_events)) }
                     )
                     NavigationBarItem(
                         selected = currentRoute == Screen.Wallet.route,
@@ -108,7 +110,7 @@ fun AppNavHost() {
                             }
                         },
                         icon = { Icon(Icons.Default.ConfirmationNumber, contentDescription = null) },
-                        label = { Text("My Tickets") }
+                        label = { Text(stringResource(R.string.nav_my_tickets)) }
                     )
                 }
             }

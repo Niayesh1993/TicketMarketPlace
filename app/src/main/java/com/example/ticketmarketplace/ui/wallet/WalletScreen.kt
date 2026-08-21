@@ -15,8 +15,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.ticketmarketplace.R
 import com.example.ticketmarketplace.data.model.WalletTicketUi
 import com.example.ticketmarketplace.ui.components.TicketStubCard
 import com.example.ticketmarketplace.ui.theme.Available
@@ -26,8 +28,8 @@ fun WalletScreen(viewModel: WalletViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
 
     Column(Modifier.fillMaxSize()) {
-        Text("Wallet", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(18.dp, 12.dp, 18.dp, 0.dp))
-        Text("Your tickets", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 18.dp))
+        Text(stringResource(R.string.wallet_eyebrow), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(18.dp, 12.dp, 18.dp, 0.dp))
+        Text(stringResource(R.string.wallet_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 18.dp))
 
         when {
             uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -37,7 +39,7 @@ fun WalletScreen(viewModel: WalletViewModel = hiltViewModel()) {
                 Text(uiState.errorMessage ?: "", color = MaterialTheme.colorScheme.error)
             }
             uiState.tickets.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No tickets yet — buy one from the Events tab.")
+                Text(stringResource(R.string.wallet_empty))
             }
             else -> LazyColumn {
                 items(uiState.tickets, key = { it.id }) { ticket ->
@@ -63,7 +65,7 @@ private fun WalletTicketRow(ticket: WalletTicketUi) {
         },
         rightContent = {
             Text(
-                "VALID",
+                stringResource(R.string.wallet_ticket_valid),
                 color = Available,
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(12.dp)

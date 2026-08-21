@@ -26,9 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.example.ticketmarketplace.R
 import com.example.ticketmarketplace.data.model.EventDetail
 import com.example.ticketmarketplace.data.model.TicketOption
 
@@ -89,7 +91,7 @@ private fun EventDetailContent(
                 Text(event.venueName, style = MaterialTheme.typography.bodySmall)
             }
             Text(
-                "CHOOSE A TICKET",
+                stringResource(R.string.event_detail_choose_ticket),
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(horizontal = 18.dp)
             )
@@ -106,7 +108,7 @@ private fun EventDetailContent(
         event.description?.let { description ->
             item {
                 Text(
-                    "ABOUT",
+                    stringResource(R.string.event_detail_about),
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
                 )
@@ -137,9 +139,9 @@ private fun TicketRow(
             Text(ticket.label, style = MaterialTheme.typography.titleSmall)
             Text(
                 if (ticket.quantityAvailable > 0)
-                    "${ticket.price.formatted()} · ${ticket.quantityAvailable} left"
+                    stringResource(R.string.event_detail_price_left, ticket.price.formatted(), ticket.quantityAvailable)
                 else
-                    "Sold out",
+                    stringResource(R.string.event_detail_sold_out),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -150,7 +152,7 @@ private fun TicketRow(
             if (isAdding) {
                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
             } else {
-                Text("Add")
+                Text(stringResource(R.string.action_add))
             }
         }
     }

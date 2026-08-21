@@ -18,10 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.ticketmarketplace.R
 
 @Composable
 fun LoginScreen(
@@ -36,15 +38,15 @@ fun LoginScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Marketplace", style = MaterialTheme.typography.bodySmall)
-        Text("Sign in", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.eyebrow_marketplace), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.action_sign_in), style = MaterialTheme.typography.headlineSmall)
 
         Spacer(Modifier.height(24.dp))
 
         OutlinedTextField(
             value = uiState.username,
             onValueChange = viewModel::onUsernameChange,
-            label = { Text("Username") },
+            label = { Text(stringResource(R.string.login_username_label)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -54,7 +56,7 @@ fun LoginScreen(
         OutlinedTextField(
             value = uiState.password,
             onValueChange = viewModel::onPasswordChange,
-            label = { Text("Password") },
+            label = { Text(stringResource(R.string.login_password_label)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -76,13 +78,13 @@ fun LoginScreen(
             if (uiState.isLoading) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             } else {
-                Text("Sign in")
+                Text(stringResource(R.string.action_sign_in))
             }
         }
 
         Spacer(Modifier.height(8.dp))
         Text(
-            "Use one of the accounts from this backend's users.json.",
+            stringResource(R.string.login_hint),
             style = MaterialTheme.typography.bodySmall
         )
     }

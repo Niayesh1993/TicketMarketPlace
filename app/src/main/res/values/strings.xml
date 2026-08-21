@@ -1,3 +1,52 @@
 <resources>
     <string name="app_name">Ticket Marketplace</string>
+
+    <!-- Shared across screens -->
+    <string name="eyebrow_marketplace">Marketplace</string>
+    <string name="action_sign_in">Sign in</string>
+    <string name="action_add">Add</string>
+    <string name="action_remove">Remove</string>
+    <string name="cart_content_description">Cart</string>
+
+    <!-- Login -->
+    <string name="login_username_label">Username</string>
+    <string name="login_password_label">Password</string>
+    <string name="login_hint">Use one of the accounts from this backend\'s users.json.</string>
+
+    <!-- Events -->
+    <string name="events_title">Upcoming events</string>
+    <string name="events_search_placeholder">Search events, venues…</string>
+    <string name="events_empty">No events found.</string>
+
+    <!-- Event detail -->
+    <string name="event_detail_choose_ticket">CHOOSE A TICKET</string>
+    <string name="event_detail_about">ABOUT</string>
+    <string name="event_detail_price_left">%1$s · %2$d left</string>
+    <string name="event_detail_sold_out">Sold out</string>
+
+    <!-- Cart -->
+    <string name="cart_eyebrow">Your selection</string>
+    <string name="cart_title">Cart</string>
+    <string name="cart_empty">Your cart is empty.</string>
+    <string name="cart_total_label">Total</string>
+    <string name="cart_checkout_button">Checkout · %1$s</string>
+    <string name="cart_line_quantity">%1$s × %2$d</string>
+
+    <!-- Checkout -->
+    <string name="checkout_eyebrow">Payment</string>
+    <string name="checkout_title">Checkout</string>
+    <string name="checkout_total_due_label">Total due</string>
+    <string name="checkout_card_number_label">Card number</string>
+    <string name="checkout_save_card_label">Save card for next time</string>
+    <string name="checkout_pay_button">Pay %1$s</string>
+
+    <!-- Wallet -->
+    <string name="wallet_eyebrow">Wallet</string>
+    <string name="wallet_title">Your tickets</string>
+    <string name="wallet_empty">No tickets yet — buy one from the Events tab.</string>
+    <string name="wallet_ticket_valid">VALID</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_events">Events</string>
+    <string name="nav_my_tickets">My Tickets</string>
 </resources>

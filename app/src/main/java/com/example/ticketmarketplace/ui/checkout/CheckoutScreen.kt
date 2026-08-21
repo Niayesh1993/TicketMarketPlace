@@ -20,9 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.ticketmarketplace.R
 
 @Composable
 fun CheckoutScreen(
@@ -32,13 +34,13 @@ fun CheckoutScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     Column(Modifier.fillMaxSize().padding(18.dp)) {
-        Text("Payment", style = MaterialTheme.typography.bodySmall)
-        Text("Checkout", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.checkout_eyebrow), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.checkout_title), style = MaterialTheme.typography.headlineSmall)
 
         Spacer(Modifier.height(16.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Total due", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.checkout_total_due_label), style = MaterialTheme.typography.titleMedium)
             Text(viewModel.total.formatted(), style = MaterialTheme.typography.titleMedium)
         }
 
@@ -47,7 +49,7 @@ fun CheckoutScreen(
         OutlinedTextField(
             value = uiState.cardNumber,
             onValueChange = viewModel::onCardNumberChange,
-            label = { Text("Card number") },
+            label = { Text(stringResource(R.string.checkout_card_number_label)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
@@ -56,7 +58,7 @@ fun CheckoutScreen(
         Spacer(Modifier.height(16.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Save card for next time")
+            Text(stringResource(R.string.checkout_save_card_label))
             Switch(checked = uiState.saveCard, onCheckedChange = viewModel::onSaveCardToggle)
         }
 
@@ -75,7 +77,7 @@ fun CheckoutScreen(
             if (uiState.isPaying) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             } else {
-                Text("Pay ${viewModel.total.formatted()}")
+                Text(stringResource(R.string.checkout_pay_button, viewModel.total.formatted()))
             }
         }
     }
