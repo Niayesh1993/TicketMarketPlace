@@ -5,6 +5,11 @@ plugins {
     id("com.google.dagger.hilt.android")
     id("com.google.devtools.ksp")
     id("com.apollographql.apollo")
+    id("jacoco")
+}
+
+jacoco {
+    toolVersion = "0.8.12"
 }
 
 android {
@@ -80,4 +85,30 @@ dependencies {
     testImplementation("io.mockk:mockk:1.13.12")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+}
+
+// Coverage for the app's logic layer (repositories + ViewModels) — excludes
+// Compose UI, Apollo/Hilt generated code, DI modules, and the Application/
+// Activity classes, none of which unit tests meaningfully exercise.
+val logicCoverageIncludes = listOf(
+    "**/data/repository/**",
+    "**/ui/**/*ViewModel.class"
+)
+
+tasks.register<JacocoReport>("jacocoLogicCoverageReport") {
+    dependsOn("testDebugUnitTest")
+
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+
+    val kotlinClasses = fileTree("${layout.buildDirectory.get()}/tmp/kotlin-classes/debug") {
+        include(logicCoverageIncludes)
+    }
+    classDirectories.setFrom(kotlinClasses)
+    sourceDirectories.setFrom(files("src/main/java"))
+    executionData.setFrom(fileTree(layout.buildDirectory.get()) {
+        include("outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec", "jacoco/testDebugUnitTest.exec")
+    })
 }
