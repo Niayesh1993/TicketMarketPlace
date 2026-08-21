@@ -60,7 +60,7 @@ class EventListViewModel @Inject constructor(
         queryFlow.value = query
     }
 
-    fun loadEvents() {
+    private fun loadEvents() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             applyResult(eventRepository.getEvents()) { copy(isLoading = false) }

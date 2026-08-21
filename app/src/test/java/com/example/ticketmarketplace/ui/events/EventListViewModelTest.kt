@@ -9,8 +9,10 @@ import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -57,6 +59,50 @@ class EventListViewModelTest {
         assertEquals(false, state.isLoading)
         assertEquals(listOf(jazzNight), state.events)
         assertEquals(null, state.errorMessage)
+    }
+
+    // Every other test in this class runs on UnconfinedTestDispatcher, which
+    // executes the init-launched fetch to completion before the constructor
+    // even returns — fine for asserting the end state, but it can't show
+    // what happens in between. StandardTestDispatcher queues work instead
+    // of running it eagerly, so these two tests can actually observe it.
+    @Test
+    fun `state is the untouched default immediately after construction`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        coEvery { eventRepository.getEvents() } returns ApiResult.Success(listOf(jazzNight))
+
+        val viewModel = EventListViewModel(eventRepository)
+
+        // Nothing has run yet — not even the "set isLoading = true" line,
+        // since that's the first statement inside the coroutine init
+        // launches, and the coroutine hasn't been dispatched. This is the
+        // ViewModel's real synchronous initial state: the class default.
+        assertEquals(EventListUiState(), viewModel.uiState.value)
+
+        advanceUntilIdle()
+
+        assertEquals(listOf(jazzNight), viewModel.uiState.value.events)
+        assertEquals(false, viewModel.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `shows isLoading while the initial fetch is in flight`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        coEvery { eventRepository.getEvents() } coAnswers {
+            delay(1000)
+            ApiResult.Success(listOf(jazzNight))
+        }
+
+        val viewModel = EventListViewModel(eventRepository)
+        runCurrent() // let the coroutine start and reach the still-pending network call
+
+        assertEquals(true, viewModel.uiState.value.isLoading)
+        assertEquals(emptyList<EventSummary>(), viewModel.uiState.value.events)
+
+        advanceUntilIdle()
+
+        assertEquals(listOf(jazzNight), viewModel.uiState.value.events)
+        assertEquals(false, viewModel.uiState.value.isLoading)
     }
 
     @Test
