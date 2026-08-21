@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ticketmarketplace.data.model.EventDetail
+import com.example.ticketmarketplace.data.model.TicketOption
 import com.example.ticketmarketplace.data.repository.ApiResult
 import com.example.ticketmarketplace.data.repository.CartRepository
 import com.example.ticketmarketplace.data.repository.EventRepository
@@ -59,11 +60,13 @@ class EventDetailViewModel @Inject constructor(
     // Deliberately stays on this screen after adding — see PROMPTS.txt /
     // the app's design notes for why (lets the user add several ticket
     // tiers from the same event without being bounced to the cart).
-    fun addToCart(ticketId: String, ticketLabel: String) {
+    fun addToCart(ticket: TicketOption) {
+        val eventTitle = _uiState.value.event?.title ?: return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(addingTicketId = ticketId)
-            when (val result = cartRepository.addTicketToCart(ticketId)) {
-                is ApiResult.Success -> _snackbarMessages.emit("Added $ticketLabel to cart")
+            _uiState.value = _uiState.value.copy(addingTicketId = ticket.id)
+            val result = cartRepository.addTicketToCart(ticket.id, eventTitle, ticket.label, ticket.price)
+            when (result) {
+                is ApiResult.Success -> _snackbarMessages.emit("Added ${ticket.label} to cart")
                 is ApiResult.Failure -> _snackbarMessages.emit(result.message)
             }
             _uiState.value = _uiState.value.copy(addingTicketId = null)

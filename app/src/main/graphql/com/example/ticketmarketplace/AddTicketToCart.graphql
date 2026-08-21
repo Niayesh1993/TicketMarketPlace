@@ -1,20 +1,10 @@
-# NOTE: AddToCartPayload's data field is guessed as "cart" (returning the
-# updated Cart) based on the mutation's description. Same caveat as
-# Login.graphql — check Docs > AddToCartPayload if this doesn't compile.
+# The server's returned cart isn't used client-side — see CartRepository,
+# which builds the cart entirely from local add/remove actions since there's
+# no remove mutation to keep a server-reconciled cart in sync with.
 mutation AddTicketToCart($accessToken: String!, $ticketId: ID!) {
   addTicketToCart(accessToken: $accessToken, ticketId: $ticketId) {
     error {
       text
-    }
-    cart {
-      lines {
-        ticketId
-        eventId
-        eventTitle
-        ticketLabel
-        priceCents
-        currency
-      }
     }
   }
 }

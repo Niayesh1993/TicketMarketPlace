@@ -60,7 +60,7 @@ fun EventDetailScreen(
             uiState.event != null -> EventDetailContent(
                 event = uiState.event!!,
                 addingTicketId = uiState.addingTicketId,
-                onAddClick = { ticket -> viewModel.addToCart(ticket.id, ticket.label) },
+                onAddClick = { ticket -> viewModel.addToCart(ticket) },
                 modifier = Modifier.padding(padding)
             )
         }

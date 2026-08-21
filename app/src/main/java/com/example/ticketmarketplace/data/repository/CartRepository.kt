@@ -19,11 +19,14 @@ class CartRepository @Inject constructor(
     private val sessionManager: SessionManager
 ) {
 
-    // The server returns one CartLine per ticket *unit* (see the schema's
-    // CartLine docs: "each entry is one ticket unit"), so buying two units
-    // of the same ticket comes back as two separate lines. We group them by
-    // ticketId here so the UI shows one row with a quantity instead of
-    // duplicate rows.
+    // The server has no remove/decrement mutation and no query to fetch the
+    // current cart independently of a mutation response, so it can't be used
+    // as a source of truth: it has no way to know about local removals, and
+    // its "current cart" is actually the account's cart from every session
+    // ever, not just this one. The cart therefore lives entirely client-side,
+    // built up from local add/remove actions; addTicketToCart is only used
+    // to confirm the add with the backend (inventory, etc.), not to read
+    // state back from it.
     private val _cartLines = MutableStateFlow<List<CartLineUi>>(emptyList())
     val cartLines: StateFlow<List<CartLineUi>> = _cartLines.asStateFlow()
 
@@ -33,7 +36,12 @@ class CartRepository @Inject constructor(
     val cartCurrency: String
         get() = _cartLines.value.firstOrNull()?.price?.currency ?: "EUR"
 
-    suspend fun addTicketToCart(ticketId: String): ApiResult<Unit> {
+    suspend fun addTicketToCart(
+        ticketId: String,
+        eventTitle: String,
+        ticketLabel: String,
+        price: Money
+    ): ApiResult<Unit> {
         val token = sessionManager.requireAccessToken()
         val response = apolloClient.mutation(AddTicketToCartMutation(token, ticketId)).execute()
         val payload = response.data?.addTicketToCart
@@ -44,19 +52,14 @@ class CartRepository @Inject constructor(
             payload?.error != null ->
                 ApiResult.Failure(payload.error.text ?: "Couldn't add ticket to cart.")
             else -> {
-                val rawLines = payload?.cart?.lines.orEmpty()
-                _cartLines.value = rawLines
-                    .groupBy { it.ticketId }
-                    .map { (_, lines) ->
-                        val first = lines.first()
-                        CartLineUi(
-                            ticketId = first.ticketId,
-                            eventTitle = first.eventTitle,
-                            ticketLabel = first.ticketLabel,
-                            price = Money(first.priceCents, first.currency),
-                            quantity = lines.size
-                        )
+                val existing = _cartLines.value.firstOrNull { it.ticketId == ticketId }
+                _cartLines.value = if (existing != null) {
+                    _cartLines.value.map {
+                        if (it.ticketId == ticketId) it.copy(quantity = it.quantity + 1) else it
                     }
+                } else {
+                    _cartLines.value + CartLineUi(ticketId, eventTitle, ticketLabel, price, quantity = 1)
+                }
                 ApiResult.Success(Unit)
             }
         }
@@ -65,9 +68,7 @@ class CartRepository @Inject constructor(
     fun removeLocally(ticketId: String) {
         // The schema (as documented) only exposes addTicketToCart, not a
         // remove/decrement mutation, so "Remove" here is a client-side-only
-        // action for this POC — it won't be reflected on the server until
-        // the next addTicketToCart call overwrites local state with the
-        // server's cart. If a real remove mutation exists, swap this out.
+        // action for this POC — it's never sent to the backend.
         _cartLines.value = _cartLines.value.filterNot { it.ticketId == ticketId }
     }
 
