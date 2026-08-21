@@ -1,8 +1,3 @@
-# NOTE: LoginPayload's exact field names beyond "error" weren't visible in
-# the Docs panel screenshots this was built from — "accessToken" is the
-# reasonable guess given the mutation's description ("On success, use
-# accessToken on protected mutations"). If Apollo's codegen errors on this
-# field, open Docs > LoginPayload in GraphiQL and fix the name here.
 mutation Login($username: String!, $password: String!) {
   login(username: $username, password: $password) {
     error {

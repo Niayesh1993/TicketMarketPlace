@@ -41,12 +41,7 @@ data class CartLineUi(
     val quantity: Int
 )
 
-/**
- * Note: the schema's OwnedTicket type has no field linking back to the
- * event it belongs to (only id/label/priceCents/currency/barcode) — so the
- * wallet genuinely cannot show which event a ticket is for. This isn't a
- * gap in our mapping; it's a constraint of the backend as documented.
- */
+/** No event reference on OwnedTicket in the schema — can't show which event a ticket's for. */
 data class WalletTicketUi(
     val id: String,
     val label: String,

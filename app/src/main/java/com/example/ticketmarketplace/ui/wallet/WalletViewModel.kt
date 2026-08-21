@@ -30,8 +30,7 @@ class WalletViewModel @Inject constructor(
         load()
     }
 
-    // Public so the screen can refresh (e.g. via pull-to-refresh, or simply
-    // re-entering this tab after a checkout navigates here).
+    // Public so the screen can trigger a refresh (pull-to-refresh, etc).
     fun load() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)

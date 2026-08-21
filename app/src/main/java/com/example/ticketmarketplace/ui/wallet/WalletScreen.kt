@@ -50,9 +50,8 @@ fun WalletScreen(viewModel: WalletViewModel = hiltViewModel()) {
 
 @Composable
 private fun WalletTicketRow(ticket: WalletTicketUi) {
-    // Note: OwnedTicket has no field linking back to its event (see
-    // WalletTicketUi's kdoc / SETUP.md), so this row can only show the
-    // ticket's own label, price, and barcode — not which event it's for.
+    // OwnedTicket has no event reference in the schema, so this can only
+    // show the ticket's own label/price/barcode, not which event it's for.
     TicketStubCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp),
         leftContent = {

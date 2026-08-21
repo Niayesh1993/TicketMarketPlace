@@ -38,12 +38,9 @@ class EventListViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(EventListUiState())
     val uiState: StateFlow<EventListUiState> = _uiState.asStateFlow()
 
-    // Typed queries flow through here rather than being fetched directly from
-    // onQueryChange. debounce() avoids firing a request per keystroke, and
-    // flatMapLatest cancels the in-flight fetch for a now-stale query the
-    // moment a newer one arrives — without it, a slow response to an early
-    // keystroke ("ja") could resolve after a faster response to a later one
-    // ("jazz") and overwrite it with stale results.
+    // Debounced so we're not firing a request per keystroke, and
+    // flatMapLatest so a slow response to an old query can't land after —
+    // and overwrite — a newer one.
     private val queryFlow = MutableStateFlow<String?>(null)
 
     init {
@@ -70,10 +67,8 @@ class EventListViewModel @Inject constructor(
         }
     }
 
-    // Pull-to-refresh: bypasses the debounce above (it's an explicit action,
-    // not typing) and re-runs whichever fetch is currently active — all
-    // events, or the current search — without the full-screen loading state,
-    // so the existing list stays visible under the refresh indicator.
+    // Pull-to-refresh skips the debounce — it's an explicit action, not
+    // typing — and just re-runs whatever's currently showing.
     fun refresh() {
         val query = _uiState.value.query
         viewModelScope.launch {

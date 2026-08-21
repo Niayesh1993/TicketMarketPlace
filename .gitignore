@@ -11,8 +11,6 @@ local.properties
 /app/build
 .kotlin
 
-# Apollo schema is downloaded/introspected from a locally running backend
-# (see SETUP.md) — environment-specific, not part of the app's source.
-/app/src/main/graphql/**/schema.graphqls
+# Downloaded from the locally running backend (see SETUP.md), not part of
+# the app's source.
 /app/src/main/graphql/**/schema.json
-/app/src/main/graphql/**/*.graphqls.bak

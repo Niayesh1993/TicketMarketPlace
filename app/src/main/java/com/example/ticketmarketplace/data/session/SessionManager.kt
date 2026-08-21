@@ -7,13 +7,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Holds the current session's access token in memory only.
- *
- * Deliberate simplification for this POC: the token is not persisted to
- * disk, so the user is logged out whenever the process dies. A production
- * app would persist this in EncryptedSharedPreferences (or the DataStore
- * equivalent) and would also handle token refresh/expiry — neither of
- * which this backend's schema exposes anyway.
+ * Access token lives in memory only — killing the app logs you out. Fine
+ * for this POC; a real app would persist it securely and handle refresh.
  */
 @Singleton
 class SessionManager @Inject constructor() {

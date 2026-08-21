@@ -22,17 +22,12 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.unit.dp
 
 /**
- * The app's signature component: a card shaped like a physical ticket stub,
- * with two circular notches cut into the left/right edges and a dashed
- * "tear line" separating two content areas. Reused across the event list,
- * ticket selection rows, and the wallet, so every screen reads as part of
- * one consistent object rather than five unrelated screens.
+ * A card shaped like a ticket stub — notches on the sides, dashed tear line
+ * down the middle. Reused everywhere a ticket/event shows up.
  *
- * Implementation note: the notches are drawn as solid circles filled with
- * the screen's background color, not a true transparent cutout. That keeps
- * the drawing simple and avoids offscreen-compositing edge cases, at the
- * cost of only looking correct when placed directly on the screen
- * background — which is true everywhere it's used in this app.
+ * The notches are solid circles painted in the screen background color, not
+ * real cutouts, so this only looks right sitting directly on that
+ * background — true everywhere it's used here.
  */
 @Composable
 fun TicketStubCard(

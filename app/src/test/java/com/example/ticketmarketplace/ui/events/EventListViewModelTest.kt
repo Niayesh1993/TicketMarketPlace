@@ -25,11 +25,8 @@ class EventListViewModelTest {
 
     private val eventRepository = mockk<EventRepository>()
 
-    // A single dispatcher shared by Dispatchers.Main and runTest's own
-    // coroutine, so both use the same virtual clock. That's required here:
-    // the ViewModel now debounces search input with a real delay(300), and
-    // advanceTimeBy only fast-forwards work scheduled on the same
-    // TestCoroutineScheduler it's driving.
+    // Shared between Dispatchers.Main and runTest so both use the same
+    // virtual clock — needed since the ViewModel debounces with delay(300).
     private val testDispatcher = UnconfinedTestDispatcher()
 
     private val jazzNight = EventSummary(
@@ -79,8 +76,8 @@ class EventListViewModelTest {
         val viewModel = EventListViewModel(eventRepository)
         viewModel.onQueryChange("jazz")
 
-        // Still within the 300ms debounce window: no request fired yet, but
-        // isLoading should already be true for instant UI feedback.
+        // Still inside the debounce window — no request yet, but isLoading
+        // should already be true.
         coVerify(exactly = 0) { eventRepository.searchEvents("jazz") }
         assertEquals(true, viewModel.uiState.value.isLoading)
 
@@ -111,9 +108,8 @@ class EventListViewModelTest {
         coVerify(exactly = 0) { eventRepository.searchEvents("jaz") }
     }
 
-    // Regression test for the exact race condition flatMapLatest exists to
-    // prevent: an early query's slow response must never be allowed to land
-    // after — and overwrite — a later query's faster response.
+    // The exact race flatMapLatest exists to prevent: a slow response to an
+    // old query must never land after, and overwrite, a newer one.
     @Test
     fun `a slow response to a stale query never overwrites a newer query's results`() = runTest(testDispatcher) {
         coEvery { eventRepository.getEvents() } returns ApiResult.Success(emptyList())

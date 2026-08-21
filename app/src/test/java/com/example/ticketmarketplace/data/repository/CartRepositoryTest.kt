@@ -19,13 +19,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/**
- * Covers CartRepository's client-side cart logic, in particular the
- * add/remove reconciliation bug where the server has no remove mutation
- * and no way to fetch the cart independently of a mutation response — see
- * the "removed line never reappears" tests below for the exact regression
- * this was written against.
- */
+// See the "removed line never reappears" tests below for the exact
+// regression this covers — server has no remove mutation and no way to
+// fetch the cart on its own, so it can't be treated as source of truth.
 class CartRepositoryTest {
 
     private val apolloClient = mockk<ApolloClient>()
@@ -207,10 +203,8 @@ class CartRepositoryTest {
         assertTrue(repository.cartLines.value.isEmpty())
     }
 
-    // Regression test for the bug where the server's cart (which has no
-    // remove mutation and reflects every add ever made in the account,
-    // across sessions) got treated as authoritative, so removed lines
-    // reappeared the next time anything was added.
+    // Regression test: the server's cart used to get treated as
+    // authoritative, so a removed line came right back on the next add.
     @Test
     fun `a removed ticket does not reappear when a different ticket is added afterward`() = runTest {
         stubAddTicketToCart("ticket-1")

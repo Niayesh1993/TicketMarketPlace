@@ -49,8 +49,7 @@ class CheckoutViewModel @Inject constructor(
             _uiState.value = state.copy(isPaying = true, errorMessage = null)
 
             if (state.saveCard) {
-                // Best-effort: a failed "save for next time" shouldn't block
-                // an otherwise successful purchase.
+                // Best effort — a failed card save shouldn't block the purchase.
                 cartRepository.saveCreditCard(state.cardNumber)
             }
 

@@ -32,7 +32,7 @@ class AuthRepository @Inject constructor(
 
     suspend fun logout() {
         val token = sessionManager.accessToken.value ?: return
-        // Best-effort: even if the network call fails, clear the local session.
+        // Best effort — clear the local session even if this call fails.
         runCatching { apolloClient.mutation(LogoutMutation(token)).execute() }
         sessionManager.onLoggedOut()
     }

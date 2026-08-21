@@ -10,11 +10,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/**
- * Small, separate ViewModel just for the cart badge count in the top bar —
- * it needs to be observable from the shared Scaffold in AppNavHost, which
- * sits above any single screen's own ViewModel.
- */
+// Separate from CartViewModel because the badge lives in AppNavHost's
+// shared Scaffold, above any single screen's own ViewModel.
 @HiltViewModel
 class CartBadgeViewModel @Inject constructor(
     cartRepository: CartRepository

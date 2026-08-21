@@ -38,8 +38,7 @@ class EventDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(EventDetailUiState())
     val uiState: StateFlow<EventDetailUiState> = _uiState.asStateFlow()
 
-    // One-shot events for the snackbar — a StateFlow would re-show the same
-    // message on rotation/recomposition, a SharedFlow with no replay won't.
+    // SharedFlow, not StateFlow — don't want the snackbar replaying on rotation.
     private val _snackbarMessages = MutableSharedFlow<String>()
     val snackbarMessages: SharedFlow<String> = _snackbarMessages
 
@@ -57,9 +56,8 @@ class EventDetailViewModel @Inject constructor(
         }
     }
 
-    // Deliberately stays on this screen after adding — see PROMPTS.txt /
-    // the app's design notes for why (lets the user add several ticket
-    // tiers from the same event without being bounced to the cart).
+    // Stays on this screen after adding, so you can grab a few ticket tiers
+    // without getting bounced to the cart each time.
     fun addToCart(ticket: TicketOption) {
         val eventTitle = _uiState.value.event?.title ?: return
         viewModelScope.launch {

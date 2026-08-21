@@ -5,12 +5,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// The design mockup pairs Space Grotesk (display), Inter (body) and IBM
-// Plex Mono (numbers/codes/prices). To keep this project buildable without
-// extra font downloads, this uses the system default font family with
-// matching weights. To match the mockup exactly: add the three .ttf files
-// to res/font/ and swap FontFamily.Default for FontFamily(Font(R.font.xxx))
-// in each style below.
+// Mockup used Space Grotesk / Inter / IBM Plex Mono; using the system font
+// here to avoid bundling .ttf files. Drop them in res/font/ and swap in
+// FontFamily(Font(...)) below if you want the exact look.
 
 val AppTypography = Typography(
     headlineSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp),

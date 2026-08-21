@@ -38,11 +38,11 @@ import com.example.ticketmarketplace.ui.events.EventListScreen
 import com.example.ticketmarketplace.ui.login.LoginScreen
 import com.example.ticketmarketplace.ui.wallet.WalletScreen
 
-// Screens that show the bottom tab bar.
+// Screens with the bottom tab bar.
 private val bottomNavRoutes = setOf(Screen.Events.route, Screen.Wallet.route)
 
-// Screens that show the cart icon in the top bar. Cart/Checkout omit it —
-// you're already in the cart flow there.
+// Screens with the cart icon in the top bar — skipped on Cart/Checkout since
+// you're already there.
 private val cartIconRoutes = setOf(Screen.Events.route, Screen.Wallet.route, Screen.EventDetail.route)
 
 @OptIn(ExperimentalMaterial3Api::class)

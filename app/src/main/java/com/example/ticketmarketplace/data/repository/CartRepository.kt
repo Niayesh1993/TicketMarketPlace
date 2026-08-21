@@ -19,14 +19,10 @@ class CartRepository @Inject constructor(
     private val sessionManager: SessionManager
 ) {
 
-    // The server has no remove/decrement mutation and no query to fetch the
-    // current cart independently of a mutation response, so it can't be used
-    // as a source of truth: it has no way to know about local removals, and
-    // its "current cart" is actually the account's cart from every session
-    // ever, not just this one. The cart therefore lives entirely client-side,
-    // built up from local add/remove actions; addTicketToCart is only used
-    // to confirm the add with the backend (inventory, etc.), not to read
-    // state back from it.
+    // No remove mutation and no way to fetch the cart on its own, so the
+    // server's cart can't be trusted as source of truth — it has no idea
+    // about local removals. We keep the cart entirely client-side instead;
+    // addTicketToCart just confirms the add with the backend.
     private val _cartLines = MutableStateFlow<List<CartLineUi>>(emptyList())
     val cartLines: StateFlow<List<CartLineUi>> = _cartLines.asStateFlow()
 
@@ -66,9 +62,7 @@ class CartRepository @Inject constructor(
     }
 
     fun removeLocally(ticketId: String) {
-        // The schema (as documented) only exposes addTicketToCart, not a
-        // remove/decrement mutation, so "Remove" here is a client-side-only
-        // action for this POC — it's never sent to the backend.
+        // No remove/decrement mutation in the schema, so this is local-only.
         _cartLines.value = _cartLines.value.filterNot { it.ticketId == ticketId }
     }
 
