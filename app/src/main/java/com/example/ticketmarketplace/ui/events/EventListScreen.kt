@@ -14,9 +14,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,6 +33,7 @@ import coil.compose.AsyncImage
 import com.example.ticketmarketplace.data.model.EventSummary
 import com.example.ticketmarketplace.ui.components.TicketStubCard
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventListScreen(
     onEventClick: (String) -> Unit,
@@ -56,19 +59,25 @@ fun EventListScreen(
 
         Spacer(Modifier.height(8.dp))
 
-        when {
-            uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-            uiState.errorMessage != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(uiState.errorMessage ?: "", color = MaterialTheme.colorScheme.error)
-            }
-            uiState.events.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No events found.")
-            }
-            else -> LazyColumn {
-                items(uiState.events, key = { it.id }) { event ->
-                    EventRow(event = event, onClick = { onEventClick(event.id) })
+        PullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            when {
+                uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                uiState.errorMessage != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(uiState.errorMessage ?: "", color = MaterialTheme.colorScheme.error)
+                }
+                uiState.events.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("No events found.")
+                }
+                else -> LazyColumn(Modifier.fillMaxSize()) {
+                    items(uiState.events, key = { it.id }) { event ->
+                        EventRow(event = event, onClick = { onEventClick(event.id) })
+                    }
                 }
             }
         }

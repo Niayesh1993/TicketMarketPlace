@@ -85,4 +85,44 @@ class EventListViewModelTest {
         assertEquals(listOf(jazzNight), viewModel.uiState.value.events)
         coVerify(exactly = 2) { eventRepository.getEvents() }
     }
+
+    @Test
+    fun `refresh re-fetches all events without setting isLoading`() = runTest {
+        coEvery { eventRepository.getEvents() } returns ApiResult.Success(emptyList())
+        val viewModel = EventListViewModel(eventRepository)
+        coEvery { eventRepository.getEvents() } returns ApiResult.Success(listOf(jazzNight))
+
+        viewModel.refresh()
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf(jazzNight), state.events)
+        assertEquals(false, state.isRefreshing)
+        assertEquals(false, state.isLoading)
+    }
+
+    @Test
+    fun `refresh re-runs the active search rather than loading all events`() = runTest {
+        coEvery { eventRepository.getEvents() } returns ApiResult.Success(emptyList())
+        coEvery { eventRepository.searchEvents("jazz") } returns ApiResult.Success(listOf(jazzNight))
+        val viewModel = EventListViewModel(eventRepository)
+        viewModel.onQueryChange("jazz")
+
+        viewModel.refresh()
+
+        coVerify(exactly = 2) { eventRepository.searchEvents("jazz") }
+        coVerify(exactly = 1) { eventRepository.getEvents() }
+    }
+
+    @Test
+    fun `refresh surfaces an error without discarding isRefreshing state cleanly`() = runTest {
+        coEvery { eventRepository.getEvents() } returns ApiResult.Success(listOf(jazzNight))
+        val viewModel = EventListViewModel(eventRepository)
+        coEvery { eventRepository.getEvents() } returns ApiResult.Failure("Failed to load events.")
+
+        viewModel.refresh()
+
+        val state = viewModel.uiState.value
+        assertEquals("Failed to load events.", state.errorMessage)
+        assertEquals(false, state.isRefreshing)
+    }
 }

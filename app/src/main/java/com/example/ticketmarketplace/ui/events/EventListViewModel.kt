@@ -16,6 +16,7 @@ data class EventListUiState(
     val query: String = "",
     val events: List<EventSummary> = emptyList(),
     val isLoading: Boolean = false,
+    val isRefreshing: Boolean = false,
     val errorMessage: String? = null
 )
 
@@ -39,20 +40,33 @@ class EventListViewModel @Inject constructor(
     fun loadEvents() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-            when (val result = eventRepository.getEvents()) {
-                is ApiResult.Success -> _uiState.value = _uiState.value.copy(isLoading = false, events = result.data)
-                is ApiResult.Failure -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = result.message)
-            }
+            applyResult(eventRepository.getEvents()) { copy(isLoading = false) }
         }
     }
 
     private fun search(query: String) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-            when (val result = eventRepository.searchEvents(query)) {
-                is ApiResult.Success -> _uiState.value = _uiState.value.copy(isLoading = false, events = result.data)
-                is ApiResult.Failure -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = result.message)
-            }
+            applyResult(eventRepository.searchEvents(query)) { copy(isLoading = false) }
+        }
+    }
+
+    // Pull-to-refresh: re-runs whichever fetch is currently active (all events,
+    // or the current search) without showing the full-screen loading state, so
+    // the existing list stays visible under the refresh indicator.
+    fun refresh() {
+        val query = _uiState.value.query
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isRefreshing = true, errorMessage = null)
+            val result = if (query.isBlank()) eventRepository.getEvents() else eventRepository.searchEvents(query)
+            applyResult(result) { copy(isRefreshing = false) }
+        }
+    }
+
+    private inline fun applyResult(result: ApiResult<List<EventSummary>>, clearLoadingState: EventListUiState.() -> EventListUiState) {
+        _uiState.value = when (result) {
+            is ApiResult.Success -> _uiState.value.copy(events = result.data).clearLoadingState()
+            is ApiResult.Failure -> _uiState.value.copy(errorMessage = result.message).clearLoadingState()
         }
     }
 }
