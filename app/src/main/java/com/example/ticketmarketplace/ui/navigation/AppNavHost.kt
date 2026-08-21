@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,7 +76,7 @@ fun AppNavHost() {
                             }
                         ) {
                             IconButton(onClick = { navController.navigate(Screen.Cart.route) }) {
-                                Icon(Icons.Default.ConfirmationNumber, contentDescription = "Cart")
+                                Icon(Icons.Default.ShoppingCart, contentDescription = "Cart")
                             }
                         }
                     }
