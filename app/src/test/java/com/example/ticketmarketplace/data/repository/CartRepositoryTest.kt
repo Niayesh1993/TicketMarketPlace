@@ -9,6 +9,7 @@ import com.example.ticketmarketplace.data.model.Money
 import com.example.ticketmarketplace.data.session.SessionManager
 import com.example.ticketmarketplace.graphql.AddTicketToCartMutation
 import com.example.ticketmarketplace.graphql.CheckoutMutation
+import com.example.ticketmarketplace.graphql.SaveCreditCardMutation
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -76,6 +77,77 @@ class CartRepositoryTest {
         )
         val response = ApolloResponse.Builder(mutation, uuid4()).data(data).build()
         coEvery { call.execute() } returns response
+    }
+
+    private fun stubSaveCreditCard(cardNumber: String, errorText: String? = null) {
+        val mutation = SaveCreditCardMutation(accessToken, cardNumber)
+        val call = mockk<ApolloCall<SaveCreditCardMutation.Data>>()
+        every { apolloClient.mutation(mutation) } returns call
+
+        val data = SaveCreditCardMutation.Data(
+            saveCreditCard = SaveCreditCardMutation.SaveCreditCard(
+                error = errorText?.let { SaveCreditCardMutation.Error(it) }
+            )
+        )
+        val response = ApolloResponse.Builder(mutation, uuid4()).data(data).build()
+        coEvery { call.execute() } returns response
+    }
+
+    @Test
+    fun `cartTotalCents and cartCurrency reflect the current lines`() = runTest {
+        stubAddTicketToCart("ticket-1")
+        stubAddTicketToCart("ticket-2")
+
+        repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+        repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+        repository.addTicketToCart("ticket-2", "Techno Night", "VIP", Money(3300, "USD"))
+
+        assertEquals(2500 * 2 + 3300, repository.cartTotalCents)
+        assertEquals("USD", repository.cartCurrency)
+    }
+
+    @Test
+    fun `cartTotalCents is zero and cartCurrency falls back to EUR for an empty cart`() {
+        assertEquals(0, repository.cartTotalCents)
+        assertEquals("EUR", repository.cartCurrency)
+    }
+
+    @Test
+    fun `saveCreditCard succeeds without touching the cart`() = runTest {
+        stubAddTicketToCart("ticket-1")
+        repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+        stubSaveCreditCard("4111111111111111")
+
+        val result = repository.saveCreditCard("4111111111111111")
+
+        assertTrue(result is ApiResult.Success)
+        assertEquals(1, repository.cartLines.value.size)
+    }
+
+    @Test
+    fun `saveCreditCard returns Failure on domain error`() = runTest {
+        stubSaveCreditCard("4111111111111111", errorText = "Invalid card number")
+
+        val result = repository.saveCreditCard("4111111111111111")
+
+        assertTrue(result is ApiResult.Failure)
+        assertEquals("Invalid card number", (result as ApiResult.Failure).message)
+    }
+
+    @Test
+    fun `saveCreditCard returns Failure on transport-level GraphQL error`() = runTest {
+        val mutation = SaveCreditCardMutation(accessToken, "4111111111111111")
+        val call = mockk<ApolloCall<SaveCreditCardMutation.Data>>()
+        every { apolloClient.mutation(mutation) } returns call
+        val response = ApolloResponse.Builder(mutation, uuid4())
+            .errors(listOf(Error.Builder("Network hiccup").build()))
+            .build()
+        coEvery { call.execute() } returns response
+
+        val result = repository.saveCreditCard("4111111111111111")
+
+        assertTrue(result is ApiResult.Failure)
+        assertEquals("Network hiccup", (result as ApiResult.Failure).message)
     }
 
     @Test

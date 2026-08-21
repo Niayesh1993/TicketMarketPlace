@@ -62,6 +62,11 @@ class EventDetailViewModelTest {
         return EventDetailViewModel(savedStateHandle, eventRepository, cartRepository)
     }
 
+    @Test(expected = IllegalStateException::class)
+    fun `throws immediately when the eventId nav argument is missing`() {
+        EventDetailViewModel(SavedStateHandle(), eventRepository, cartRepository)
+    }
+
     @Test
     fun `loads event detail successfully on init`() = runTest {
         coEvery { eventRepository.getEventDetail("evt-1") } returns ApiResult.Success(eventDetail)
