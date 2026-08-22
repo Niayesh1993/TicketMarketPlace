@@ -5,33 +5,26 @@ the key prompts/decisions from that session, summarized in order. I reviewed
 and understand the resulting code — see SETUP.md for the parts I had to
 verify/adjust myself against the actual running schema.
 
-1. "I applied for a senior Android position... they sent me a repository
-   with a GraphQL backend for a ticket marketplace. Tell me exactly what I
-   need to do to get it running and see the API." 
-   -> Walked through npm install/start, GraphiQL, and Node.js setup on macOS
-      (had to install Node via Homebrew first).
-
-2. Explored the schema together in GraphiQL (Explorer + Docs panels),
+1. Explored the schema together in GraphiQL (Explorer + Docs panels),
    screenshotting the Query/Mutation root fields and the Event, Venue,
    Ticket, User, Cart, CartLine, OwnedTicket types. Asked for a plain-English
    explanation of GraphQL vs REST and why Apollo Kotlin instead of Retrofit.
 
-3. "Design the app - I want it in good shape but as simple as possible."
+2. "Design the app - I want it in good shape but as simple as possible."
    -> Discussed a visual direction grounded in the subject matter (a
       physical ticket stub as the signature UI component) rather than a
       generic template look. Produced an HTML mockup of all 5 screens
       before writing any Kotlin.
 
-4. Talked through the full user flow: login -> events (browse/search) ->
+3. Talked through the full user flow: login -> events (browse/search) ->
    event detail -> add to cart -> cart -> checkout -> wallet. Decided
    together that adding a ticket should keep the user on the event detail
    screen (snackbar + badge) rather than force-navigating to the cart, so
    they can add multiple ticket tiers from one event without friction.
 
-5. "Generate the full project files now, I'll review/run/tweak in Android
-   Studio." -> Scaffolded the whole Kotlin project (Compose + MVVM + Hilt +
-   Apollo Kotlin), including the GraphQL operations, matched to the real
-   field names from the schema screenshots (Ticket.label/priceCents/
+4. Scaffolded the whole Kotlin project (Compose + MVVM + Hilt + Apollo
+   Kotlin), including the GraphQL operations, matched to the real field
+   names from the schema screenshots (Ticket.label/priceCents/
    currency/quantityAvailable, Venue.name, User.ticketWallet, CartLine
    being one-row-per-unit, OwnedTicket having no event reference, etc.)
 
