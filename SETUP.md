@@ -13,9 +13,6 @@ checked in — it comes from your running backend. With the backend up
   --schema="app/src/main/graphql/com/example/ticketmarketplace/schema.json"
 ```
 
-(No Gradle wrapper jar in the zip? Open the project in Android Studio first
-and let it generate one, or use a local `gradle` install for the same task.)
-
 ## 2. Open in Android Studio, let it sync
 
 Apollo's plugin generates Kotlin classes for every `.graphql` file under
