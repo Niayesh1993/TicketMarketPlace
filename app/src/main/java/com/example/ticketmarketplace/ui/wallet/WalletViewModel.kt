@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ticketmarketplace.data.model.WalletTicketUi
 import com.example.ticketmarketplace.data.repository.ApiResult
+import com.example.ticketmarketplace.data.repository.AppError
 import com.example.ticketmarketplace.data.repository.WalletRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +16,7 @@ import javax.inject.Inject
 data class WalletUiState(
     val isLoading: Boolean = true,
     val tickets: List<WalletTicketUi> = emptyList(),
-    val errorMessage: String? = null
+    val error: AppError? = null
 )
 
 @HiltViewModel
@@ -33,10 +34,10 @@ class WalletViewModel @Inject constructor(
     // Public so the screen can trigger a refresh (pull-to-refresh, etc).
     fun load() {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             when (val result = walletRepository.getMyTickets()) {
                 is ApiResult.Success -> _uiState.value = _uiState.value.copy(isLoading = false, tickets = result.data)
-                is ApiResult.Failure -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = result.message)
+                is ApiResult.Failure -> _uiState.value = _uiState.value.copy(isLoading = false, error = result.error)
             }
         }
     }

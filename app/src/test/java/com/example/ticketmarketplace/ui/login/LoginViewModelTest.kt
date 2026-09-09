@@ -1,6 +1,7 @@
 package com.example.ticketmarketplace.ui.login
 
 import com.example.ticketmarketplace.data.repository.ApiResult
+import com.example.ticketmarketplace.data.repository.AppError
 import com.example.ticketmarketplace.data.repository.AuthRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -77,7 +78,7 @@ class LoginViewModelTest {
     fun `login on failure surfaces the repository's error message`() = runTest {
         viewModel.onUsernameChange("ada")
         viewModel.onPasswordChange("wrong")
-        coEvery { authRepository.login("ada", "wrong") } returns ApiResult.Failure("Invalid username or password.")
+        coEvery { authRepository.login("ada", "wrong") } returns ApiResult.Failure(AppError.Validation("Invalid username or password."))
 
         var onSuccessCalled = false
         viewModel.login { onSuccessCalled = true }

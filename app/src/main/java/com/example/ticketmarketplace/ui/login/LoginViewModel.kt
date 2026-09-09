@@ -49,7 +49,7 @@ class LoginViewModel @Inject constructor(
                     onSuccess()
                 }
                 is ApiResult.Failure -> {
-                    _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = result.message)
+                    _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = result.error.message)
                 }
             }
         }

@@ -33,6 +33,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.ticketmarketplace.R
 import com.example.ticketmarketplace.data.model.EventSummary
+import com.example.ticketmarketplace.ui.components.ErrorState
 import com.example.ticketmarketplace.ui.components.TicketStubCard
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,8 +71,8 @@ fun EventListScreen(
                 uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                uiState.errorMessage != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(uiState.errorMessage ?: "", color = MaterialTheme.colorScheme.error)
+                uiState.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    ErrorState(error = uiState.error!!, onRetry = viewModel::refresh)
                 }
                 uiState.events.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.events_empty))

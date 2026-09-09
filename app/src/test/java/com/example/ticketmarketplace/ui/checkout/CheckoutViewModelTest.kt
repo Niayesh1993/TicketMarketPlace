@@ -1,6 +1,7 @@
 package com.example.ticketmarketplace.ui.checkout
 
 import com.example.ticketmarketplace.data.repository.ApiResult
+import com.example.ticketmarketplace.data.repository.AppError
 import com.example.ticketmarketplace.data.repository.CartRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -71,7 +72,7 @@ class CheckoutViewModelTest {
     @Test
     fun `pay on failure surfaces the repository's error message`() = runTest {
         viewModel.onCardNumberChange("4111111111111111")
-        coEvery { cartRepository.checkout("4111111111111111") } returns ApiResult.Failure("Card declined")
+        coEvery { cartRepository.checkout("4111111111111111") } returns ApiResult.Failure(AppError.Validation("Card declined"))
 
         var onSuccessCalled = false
         viewModel.pay { onSuccessCalled = true }

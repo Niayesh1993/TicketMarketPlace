@@ -51,7 +51,7 @@ class EventDetailViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             when (val result = eventRepository.getEventDetail(eventId)) {
                 is ApiResult.Success -> _uiState.value = _uiState.value.copy(isLoading = false, event = result.data)
-                is ApiResult.Failure -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = result.message)
+                is ApiResult.Failure -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = result.error.message)
             }
         }
     }
@@ -65,7 +65,7 @@ class EventDetailViewModel @Inject constructor(
             val result = cartRepository.addTicketToCart(ticket.id, eventTitle, ticket.label, ticket.price)
             when (result) {
                 is ApiResult.Success -> _snackbarMessages.emit("Added ${ticket.label} to cart")
-                is ApiResult.Failure -> _snackbarMessages.emit(result.message)
+                is ApiResult.Failure -> _snackbarMessages.emit(result.error.message)
             }
             _uiState.value = _uiState.value.copy(addingTicketId = null)
         }

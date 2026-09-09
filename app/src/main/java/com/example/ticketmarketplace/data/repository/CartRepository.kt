@@ -39,26 +39,19 @@ class CartRepository @Inject constructor(
         price: Money
     ): ApiResult<Unit> {
         val token = sessionManager.requireAccessToken()
-        val response = apolloClient.mutation(AddTicketToCartMutation(token, ticketId)).execute()
-        val payload = response.data?.addTicketToCart
-
-        return when {
-            response.hasErrors() ->
-                ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Couldn't add ticket to cart.")
-            payload?.error != null ->
-                ApiResult.Failure(payload.error.text ?: "Couldn't add ticket to cart.")
-            else -> {
+        return apolloClient.mutation(AddTicketToCartMutation(token, ticketId)).execute().toApiResult(
+            domainError = { it.addTicketToCart.error?.text },
+            mapSuccess = {
                 val existing = _cartLines.value.firstOrNull { it.ticketId == ticketId }
                 _cartLines.value = if (existing != null) {
-                    _cartLines.value.map {
-                        if (it.ticketId == ticketId) it.copy(quantity = it.quantity + 1) else it
+                    _cartLines.value.map { line ->
+                        if (line.ticketId == ticketId) line.copy(quantity = line.quantity + 1) else line
                     }
                 } else {
                     _cartLines.value + CartLineUi(ticketId, eventTitle, ticketLabel, price, quantity = 1)
                 }
-                ApiResult.Success(Unit)
             }
-        }
+        )
     }
 
     fun removeLocally(ticketId: String) {
@@ -68,28 +61,17 @@ class CartRepository @Inject constructor(
 
     suspend fun checkout(creditCardNumber: String): ApiResult<Unit> {
         val token = sessionManager.requireAccessToken()
-        val response = apolloClient.mutation(CheckoutMutation(token, creditCardNumber)).execute()
-        val payload = response.data?.checkout
-
-        return when {
-            response.hasErrors() -> ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Payment failed.")
-            payload?.error != null -> ApiResult.Failure(payload.error.text ?: "Payment failed.")
-            else -> {
-                _cartLines.value = emptyList()
-                ApiResult.Success(Unit)
-            }
-        }
+        return apolloClient.mutation(CheckoutMutation(token, creditCardNumber)).execute().toApiResult(
+            domainError = { it.checkout.error?.text },
+            mapSuccess = { _cartLines.value = emptyList() }
+        )
     }
 
     suspend fun saveCreditCard(creditCardNumber: String): ApiResult<Unit> {
         val token = sessionManager.requireAccessToken()
-        val response = apolloClient.mutation(SaveCreditCardMutation(token, creditCardNumber)).execute()
-        val payload = response.data?.saveCreditCard
-
-        return when {
-            response.hasErrors() -> ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Couldn't save card.")
-            payload?.error != null -> ApiResult.Failure(payload.error.text ?: "Couldn't save card.")
-            else -> ApiResult.Success(Unit)
-        }
+        return apolloClient.mutation(SaveCreditCardMutation(token, creditCardNumber)).execute().toApiResult(
+            domainError = { it.saveCreditCard.error?.text },
+            mapSuccess = { }
+        )
     }
 }

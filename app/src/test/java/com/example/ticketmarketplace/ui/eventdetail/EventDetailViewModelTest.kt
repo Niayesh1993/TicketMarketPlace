@@ -5,6 +5,7 @@ import com.example.ticketmarketplace.data.model.EventDetail
 import com.example.ticketmarketplace.data.model.Money
 import com.example.ticketmarketplace.data.model.TicketOption
 import com.example.ticketmarketplace.data.repository.ApiResult
+import com.example.ticketmarketplace.data.repository.AppError
 import com.example.ticketmarketplace.data.repository.CartRepository
 import com.example.ticketmarketplace.data.repository.EventRepository
 import io.mockk.coEvery
@@ -81,7 +82,7 @@ class EventDetailViewModelTest {
 
     @Test
     fun `surfaces an error message when loading the event fails`() = runTest {
-        coEvery { eventRepository.getEventDetail("evt-1") } returns ApiResult.Failure("Event not found.")
+        coEvery { eventRepository.getEventDetail("evt-1") } returns ApiResult.Failure(AppError.Validation("Event not found."))
 
         val viewModel = createViewModel()
 
@@ -118,7 +119,7 @@ class EventDetailViewModelTest {
         coEvery { eventRepository.getEventDetail("evt-1") } returns ApiResult.Success(eventDetail)
         coEvery {
             cartRepository.addTicketToCart(any(), any(), any(), any())
-        } returns ApiResult.Failure("Sold out")
+        } returns ApiResult.Failure(AppError.Validation("Sold out"))
 
         val viewModel = createViewModel()
         val messages = mutableListOf<String>()

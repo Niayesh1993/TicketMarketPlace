@@ -2,6 +2,7 @@ package com.example.ticketmarketplace.ui.events
 
 import com.example.ticketmarketplace.data.model.EventSummary
 import com.example.ticketmarketplace.data.repository.ApiResult
+import com.example.ticketmarketplace.data.repository.AppError
 import com.example.ticketmarketplace.data.repository.EventRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -58,7 +60,7 @@ class EventListViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(false, state.isLoading)
         assertEquals(listOf(jazzNight), state.events)
-        assertEquals(null, state.errorMessage)
+        assertEquals(null, state.error)
     }
 
     // Every other test in this class runs on UnconfinedTestDispatcher, which
@@ -107,11 +109,22 @@ class EventListViewModelTest {
 
     @Test
     fun `surfaces an error message when loading events fails`() = runTest(testDispatcher) {
-        coEvery { eventRepository.getEvents() } returns ApiResult.Failure("Failed to load events.")
+        coEvery { eventRepository.getEvents() } returns ApiResult.Failure(AppError.Validation("Failed to load events."))
 
         val viewModel = EventListViewModel(eventRepository)
 
-        assertEquals("Failed to load events.", viewModel.uiState.value.errorMessage)
+        assertEquals("Failed to load events.", viewModel.uiState.value.error?.message)
+    }
+
+    // The Events screen only shows a retry button for a Network failure, so
+    // the exact AppError subtype has to reach the UI state intact.
+    @Test
+    fun `a Network failure keeps its type, not just its message`() = runTest(testDispatcher) {
+        coEvery { eventRepository.getEvents() } returns ApiResult.Failure(AppError.Network("No internet connection."))
+
+        val viewModel = EventListViewModel(eventRepository)
+
+        assertTrue(viewModel.uiState.value.error is AppError.Network)
     }
 
     @Test
@@ -231,12 +244,12 @@ class EventListViewModelTest {
     fun `refresh surfaces an error and clears isRefreshing`() = runTest(testDispatcher) {
         coEvery { eventRepository.getEvents() } returns ApiResult.Success(listOf(jazzNight))
         val viewModel = EventListViewModel(eventRepository)
-        coEvery { eventRepository.getEvents() } returns ApiResult.Failure("Failed to load events.")
+        coEvery { eventRepository.getEvents() } returns ApiResult.Failure(AppError.Validation("Failed to load events."))
 
         viewModel.refresh()
 
         val state = viewModel.uiState.value
-        assertEquals("Failed to load events.", state.errorMessage)
+        assertEquals("Failed to load events.", state.error?.message)
         assertEquals(false, state.isRefreshing)
     }
 }

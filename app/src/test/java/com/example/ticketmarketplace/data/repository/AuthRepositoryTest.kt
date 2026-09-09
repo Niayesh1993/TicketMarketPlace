@@ -4,6 +4,7 @@ import com.apollographql.apollo.ApolloCall
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Error
+import com.apollographql.apollo.exception.DefaultApolloException
 import com.benasher44.uuid.uuid4
 import com.example.ticketmarketplace.data.session.SessionManager
 import com.example.ticketmarketplace.graphql.LoginMutation
@@ -62,7 +63,7 @@ class AuthRepositoryTest {
         val result = repository.login("ada", "wrong-password")
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Invalid username or password.", (result as ApiResult.Failure).message)
+        assertEquals("Invalid username or password.", (result as ApiResult.Failure).error.message)
         assertFalse(sessionManager.isLoggedIn)
     }
 
@@ -79,7 +80,28 @@ class AuthRepositoryTest {
         val result = repository.login("ada", "chartreuse")
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Network hiccup", (result as ApiResult.Failure).message)
+        assertEquals("Network hiccup", (result as ApiResult.Failure).error.message)
+        assertFalse(sessionManager.isLoggedIn)
+    }
+
+    // Regression test: before toApiResult() checked response.exception, a
+    // genuine connectivity failure fell through to a generic "Unexpected
+    // response from server." message instead of anything mentioning the
+    // connection — this is the exact bug reported: no useful message shown
+    // when the device has no network.
+    @Test
+    fun `login returns a Network Failure when there is no connection`() = runTest {
+        val mutation = LoginMutation("ada", "chartreuse")
+        val call = mockk<ApolloCall<LoginMutation.Data>>()
+        every { apolloClient.mutation(mutation) } returns call
+        coEvery { call.execute() } returns ApolloResponse.Builder(mutation, uuid4())
+            .exception(DefaultApolloException("Unable to resolve host"))
+            .build()
+
+        val result = repository.login("ada", "chartreuse")
+
+        assertTrue(result is ApiResult.Failure)
+        assertTrue((result as ApiResult.Failure).error is AppError.Network)
         assertFalse(sessionManager.isLoggedIn)
     }
 
@@ -90,7 +112,7 @@ class AuthRepositoryTest {
         val result = repository.login("ada", "chartreuse")
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Unexpected response from server.", (result as ApiResult.Failure).message)
+        assertEquals("Unexpected response from server.", (result as ApiResult.Failure).error.message)
     }
 
     @Test

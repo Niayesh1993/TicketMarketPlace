@@ -16,16 +16,10 @@ class WalletRepository @Inject constructor(
 
     suspend fun getMyTickets(): ApiResult<List<WalletTicketUi>> {
         val token = sessionManager.requireAccessToken()
-        val response = apolloClient.mutation(AuthenticatedUserMutation(token)).execute()
-        val payload = response.data?.authenticatedUser
-
-        return when {
-            response.hasErrors() ->
-                ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Couldn't load your tickets.")
-            payload?.error != null ->
-                ApiResult.Failure(payload.error.text ?: "Couldn't load your tickets.")
-            else -> ApiResult.Success(
-                payload?.user?.ticketWallet.orEmpty().map {
+        return apolloClient.mutation(AuthenticatedUserMutation(token)).execute().toApiResult(
+            domainError = { it.authenticatedUser.error?.text },
+            mapSuccess = { data ->
+                data.authenticatedUser.user?.ticketWallet.orEmpty().map {
                     WalletTicketUi(
                         id = it.id,
                         label = it.label,
@@ -33,7 +27,7 @@ class WalletRepository @Inject constructor(
                         barcode = it.barcode
                     )
                 }
-            )
-        }
+            }
+        )
     }
 }

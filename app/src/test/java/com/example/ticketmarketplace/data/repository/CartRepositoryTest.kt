@@ -4,6 +4,7 @@ import com.apollographql.apollo.ApolloCall
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Error
+import com.apollographql.apollo.exception.DefaultApolloException
 import com.benasher44.uuid.uuid4
 import com.example.ticketmarketplace.data.model.Money
 import com.example.ticketmarketplace.data.session.SessionManager
@@ -127,7 +128,7 @@ class CartRepositoryTest {
         val result = repository.saveCreditCard("4111111111111111")
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Invalid card number", (result as ApiResult.Failure).message)
+        assertEquals("Invalid card number", (result as ApiResult.Failure).error.message)
     }
 
     @Test
@@ -143,7 +144,7 @@ class CartRepositoryTest {
         val result = repository.saveCreditCard("4111111111111111")
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Network hiccup", (result as ApiResult.Failure).message)
+        assertEquals("Network hiccup", (result as ApiResult.Failure).error.message)
     }
 
     @Test
@@ -178,7 +179,7 @@ class CartRepositoryTest {
         val result = repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Sold out", (result as ApiResult.Failure).message)
+        assertEquals("Sold out", (result as ApiResult.Failure).error.message)
         assertTrue(repository.cartLines.value.isEmpty())
     }
 
@@ -189,7 +190,28 @@ class CartRepositoryTest {
         val result = repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Network hiccup", (result as ApiResult.Failure).message)
+        assertEquals("Network hiccup", (result as ApiResult.Failure).error.message)
+        assertTrue(repository.cartLines.value.isEmpty())
+    }
+
+    // Regression test for a real bug: before toApiResult() checked
+    // response.exception, a genuine connectivity failure (no response at
+    // all) fell through every when-branch here into the success path,
+    // silently adding the ticket locally even though the server was never
+    // actually told about it.
+    @Test
+    fun `addTicketToCart does not touch the cart when there is no connection`() = runTest {
+        val mutation = AddTicketToCartMutation(accessToken, "ticket-1")
+        val call = mockk<ApolloCall<AddTicketToCartMutation.Data>>()
+        every { apolloClient.mutation(mutation) } returns call
+        coEvery { call.execute() } returns ApolloResponse.Builder(mutation, uuid4())
+            .exception(DefaultApolloException("Unable to resolve host"))
+            .build()
+
+        val result = repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+
+        assertTrue(result is ApiResult.Failure)
+        assertTrue((result as ApiResult.Failure).error is AppError.Network)
         assertTrue(repository.cartLines.value.isEmpty())
     }
 
@@ -242,7 +264,31 @@ class CartRepositoryTest {
         val result = repository.checkout("4111111111111111")
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Card declined", (result as ApiResult.Failure).message)
+        assertEquals("Card declined", (result as ApiResult.Failure).error.message)
+        assertEquals(1, repository.cartLines.value.size)
+    }
+
+    // The most important regression test in this file: before
+    // toApiResult() checked response.exception, a real connectivity
+    // failure during checkout fell through into the success branch here —
+    // clearing the cart and telling the user their payment went through
+    // when it never actually reached the server.
+    @Test
+    fun `checkout does not clear the cart when there is no connection`() = runTest {
+        stubAddTicketToCart("ticket-1")
+        repository.addTicketToCart("ticket-1", "Jazz Night", "GA", Money(2500, "USD"))
+
+        val mutation = CheckoutMutation(accessToken, "4111111111111111")
+        val call = mockk<ApolloCall<CheckoutMutation.Data>>()
+        every { apolloClient.mutation(mutation) } returns call
+        coEvery { call.execute() } returns ApolloResponse.Builder(mutation, uuid4())
+            .exception(DefaultApolloException("Unable to resolve host"))
+            .build()
+
+        val result = repository.checkout("4111111111111111")
+
+        assertTrue(result is ApiResult.Failure)
+        assertTrue((result as ApiResult.Failure).error is AppError.Network)
         assertEquals(1, repository.cartLines.value.size)
     }
 }

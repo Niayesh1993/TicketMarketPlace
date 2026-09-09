@@ -4,6 +4,7 @@ import com.apollographql.apollo.ApolloCall
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Error
+import com.apollographql.apollo.exception.DefaultApolloException
 import com.benasher44.uuid.uuid4
 import com.example.ticketmarketplace.graphql.EventDetailQuery
 import com.example.ticketmarketplace.graphql.EventsQuery
@@ -73,7 +74,7 @@ class EventRepositoryTest {
         val result = repository.getEvents()
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Server unavailable", (result as ApiResult.Failure).message)
+        assertEquals("Server unavailable", (result as ApiResult.Failure).error.message)
     }
 
     @Test
@@ -89,7 +90,26 @@ class EventRepositoryTest {
         val result = repository.getEvents()
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Network hiccup", (result as ApiResult.Failure).message)
+        assertEquals("Network hiccup", (result as ApiResult.Failure).error.message)
+    }
+
+    // Regression test: before toApiResult() checked response.exception, a
+    // genuine connectivity failure (airplane mode, no signal) fell through
+    // to a Success with an empty list — the app just showed "No events
+    // found" instead of any indication the request had failed.
+    @Test
+    fun `getEvents returns a Network Failure instead of an empty success when there is no connection`() = runTest {
+        val query = EventsQuery()
+        val call = mockk<ApolloCall<EventsQuery.Data>>()
+        every { apolloClient.query(query) } returns call
+        coEvery { call.execute() } returns ApolloResponse.Builder(query, uuid4())
+            .exception(DefaultApolloException("Unable to resolve host"))
+            .build()
+
+        val result = repository.getEvents()
+
+        assertTrue(result is ApiResult.Failure)
+        assertTrue((result as ApiResult.Failure).error is AppError.Network)
     }
 
     @Test
@@ -122,7 +142,7 @@ class EventRepositoryTest {
         val result = repository.searchEvents("jazz")
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Search failed.", (result as ApiResult.Failure).message)
+        assertEquals("Search failed.", (result as ApiResult.Failure).error.message)
     }
 
     @Test
@@ -170,7 +190,7 @@ class EventRepositoryTest {
         val result = repository.getEventDetail("missing")
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Event not found.", (result as ApiResult.Failure).message)
+        assertEquals("Event not found.", (result as ApiResult.Failure).error.message)
     }
 
     @Test
@@ -184,6 +204,6 @@ class EventRepositoryTest {
         val result = repository.getEventDetail("evt-1")
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Event not found.", (result as ApiResult.Failure).message)
+        assertEquals("Event not found.", (result as ApiResult.Failure).error.message)
     }
 }

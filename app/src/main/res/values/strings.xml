@@ -7,6 +7,8 @@
     <string name="action_add">Add</string>
     <string name="action_remove">Remove</string>
     <string name="cart_content_description">Cart</string>
+    <string name="action_retry">Retry</string>
+    <string name="offline_icon_description">Offline</string>
 
     <!-- Login -->
     <string name="login_username_label">Username</string>

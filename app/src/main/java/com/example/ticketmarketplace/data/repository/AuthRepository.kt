@@ -14,20 +14,13 @@ class AuthRepository @Inject constructor(
 ) {
 
     suspend fun login(username: String, password: String): ApiResult<Unit> {
-        val response = apolloClient.mutation(LoginMutation(username, password)).execute()
-        val payload = response.data?.login
-
-        return when {
-            response.hasErrors() ->
-                ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Something went wrong. Please try again.")
-            payload?.error != null ->
-                ApiResult.Failure(payload.error.text ?: "Invalid username or password.")
-            payload?.accessToken != null -> {
-                sessionManager.onLoggedIn(payload.accessToken)
-                ApiResult.Success(Unit)
-            }
-            else -> ApiResult.Failure("Unexpected response from server.")
-        }
+        return apolloClient.mutation(LoginMutation(username, password)).execute().toApiResult(
+            domainError = { data ->
+                data.login.error?.text
+                    ?: if (data.login.accessToken == null) "Unexpected response from server." else null
+            },
+            mapSuccess = { data -> sessionManager.onLoggedIn(data.login.accessToken!!) }
+        )
     }
 
     suspend fun logout() {

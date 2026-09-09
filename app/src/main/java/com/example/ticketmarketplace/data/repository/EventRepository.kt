@@ -21,37 +21,24 @@ class EventRepository @Inject constructor(
 ) {
 
     suspend fun getEvents(): ApiResult<List<EventSummary>> {
-        val response = apolloClient.query(EventsQuery()).execute()
-        val result = response.data?.events
-
-        return when {
-            response.hasErrors() -> ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Failed to load events.")
-            result?.error != null -> ApiResult.Failure(result.error.text ?: "Failed to load events.")
-            else -> ApiResult.Success(result?.events.orEmpty().map { it.eventSummaryFields.toDomain() })
-        }
+        return apolloClient.query(EventsQuery()).execute().toApiResult(
+            domainError = { it.events.error?.text },
+            mapSuccess = { it.events.events.map { event -> event.eventSummaryFields.toDomain() } }
+        )
     }
 
     suspend fun searchEvents(query: String): ApiResult<List<EventSummary>> {
-        val response = apolloClient.query(SearchEventsQuery(query)).execute()
-        val result = response.data?.searchEvents
-
-        return when {
-            response.hasErrors() -> ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Search failed.")
-            result?.error != null -> ApiResult.Failure(result.error.text ?: "Search failed.")
-            else -> ApiResult.Success(result?.events.orEmpty().map { it.eventSummaryFields.toDomain() })
-        }
+        return apolloClient.query(SearchEventsQuery(query)).execute().toApiResult(
+            domainError = { it.searchEvents.error?.text },
+            mapSuccess = { it.searchEvents.events.map { event -> event.eventSummaryFields.toDomain() } }
+        )
     }
 
     suspend fun getEventDetail(id: String): ApiResult<EventDetail> {
-        val response = apolloClient.query(EventDetailQuery(id)).execute()
-        val result = response.data?.event
-
-        return when {
-            response.hasErrors() -> ApiResult.Failure(response.errors?.firstOrNull()?.message ?: "Failed to load event.")
-            result?.error != null -> ApiResult.Failure(result.error.text ?: "Event not found.")
-            result?.event != null -> ApiResult.Success(result.event.eventDetailFields.toDomain())
-            else -> ApiResult.Failure("Event not found.")
-        }
+        return apolloClient.query(EventDetailQuery(id)).execute().toApiResult(
+            domainError = { it.event.error?.text ?: if (it.event.event == null) "Event not found." else null },
+            mapSuccess = { it.event.event!!.eventDetailFields.toDomain() }
+        )
     }
 }
 

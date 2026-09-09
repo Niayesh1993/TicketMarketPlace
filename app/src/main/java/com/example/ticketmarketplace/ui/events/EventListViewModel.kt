@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ticketmarketplace.data.model.EventSummary
 import com.example.ticketmarketplace.data.repository.ApiResult
+import com.example.ticketmarketplace.data.repository.AppError
 import com.example.ticketmarketplace.data.repository.EventRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,7 +27,7 @@ data class EventListUiState(
     val events: List<EventSummary> = emptyList(),
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
-    val errorMessage: String? = null
+    val error: AppError? = null
 )
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -56,23 +57,25 @@ class EventListViewModel @Inject constructor(
     }
 
     fun onQueryChange(query: String) {
-        _uiState.value = _uiState.value.copy(query = query, isLoading = true, errorMessage = null)
+        _uiState.value = _uiState.value.copy(query = query, isLoading = true, error = null)
         queryFlow.value = query
     }
 
     private fun loadEvents() {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             applyResult(eventRepository.getEvents()) { copy(isLoading = false) }
         }
     }
 
     // Pull-to-refresh skips the debounce — it's an explicit action, not
-    // typing — and just re-runs whatever's currently showing.
+    // typing — and just re-runs whatever's currently showing. Also the
+    // retry action from the error state, since re-running the same fetch
+    // is exactly what "retry" means here.
     fun refresh() {
         val query = _uiState.value.query
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isRefreshing = true, errorMessage = null)
+            _uiState.value = _uiState.value.copy(isRefreshing = true, error = null)
             applyResult(fetch(query)) { copy(isRefreshing = false) }
         }
     }
@@ -83,7 +86,7 @@ class EventListViewModel @Inject constructor(
     private inline fun applyResult(result: ApiResult<List<EventSummary>>, clearLoadingState: EventListUiState.() -> EventListUiState) {
         _uiState.value = when (result) {
             is ApiResult.Success -> _uiState.value.copy(events = result.data).clearLoadingState()
-            is ApiResult.Failure -> _uiState.value.copy(errorMessage = result.message).clearLoadingState()
+            is ApiResult.Failure -> _uiState.value.copy(error = result.error).clearLoadingState()
         }
     }
 }

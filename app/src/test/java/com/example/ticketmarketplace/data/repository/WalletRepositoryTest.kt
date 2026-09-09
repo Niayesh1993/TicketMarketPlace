@@ -4,6 +4,7 @@ import com.apollographql.apollo.ApolloCall
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.Error
+import com.apollographql.apollo.exception.DefaultApolloException
 import com.benasher44.uuid.uuid4
 import com.example.ticketmarketplace.data.session.SessionManager
 import com.example.ticketmarketplace.graphql.AuthenticatedUserMutation
@@ -94,7 +95,7 @@ class WalletRepositoryTest {
         val result = repository.getMyTickets()
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Couldn't load your tickets.", (result as ApiResult.Failure).message)
+        assertEquals("Couldn't load your tickets.", (result as ApiResult.Failure).error.message)
     }
 
     @Test
@@ -110,6 +111,25 @@ class WalletRepositoryTest {
         val result = repository.getMyTickets()
 
         assertTrue(result is ApiResult.Failure)
-        assertEquals("Network hiccup", (result as ApiResult.Failure).message)
+        assertEquals("Network hiccup", (result as ApiResult.Failure).error.message)
+    }
+
+    // Regression test: before toApiResult() checked response.exception, a
+    // genuine connectivity failure fell through to a Success with an empty
+    // wallet list — silently claiming "no tickets" instead of surfacing
+    // that the request never actually completed.
+    @Test
+    fun `getMyTickets returns a Network Failure instead of an empty success when there is no connection`() = runTest {
+        val mutation = AuthenticatedUserMutation(accessToken)
+        val call = mockk<ApolloCall<AuthenticatedUserMutation.Data>>()
+        every { apolloClient.mutation(mutation) } returns call
+        coEvery { call.execute() } returns ApolloResponse.Builder(mutation, uuid4())
+            .exception(DefaultApolloException("Unable to resolve host"))
+            .build()
+
+        val result = repository.getMyTickets()
+
+        assertTrue(result is ApiResult.Failure)
+        assertTrue((result as ApiResult.Failure).error is AppError.Network)
     }
 }

@@ -59,7 +59,7 @@ class CheckoutViewModel @Inject constructor(
                     onSuccess()
                 }
                 is ApiResult.Failure -> {
-                    _uiState.value = _uiState.value.copy(isPaying = false, errorMessage = result.message)
+                    _uiState.value = _uiState.value.copy(isPaying = false, errorMessage = result.error.message)
                 }
             }
         }
