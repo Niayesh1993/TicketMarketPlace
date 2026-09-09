@@ -79,6 +79,11 @@ dependencies {
     // Image loading for event/venue photos served by the backend
     implementation("io.coil-kt:coil-compose:2.7.0")
 
+    // Barcode encoding for wallet tickets (EAN-13). Just the encoding core,
+    // not zxing-android-embedded — that pulls in a whole camera-scanning UI
+    // we don't need since this app only ever displays a barcode, never reads one.
+    implementation("com.google.zxing:core:3.5.3")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")

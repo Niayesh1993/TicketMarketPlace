@@ -2,8 +2,10 @@ package com.example.ticketmarketplace.ui.wallet
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.ticketmarketplace.R
 import com.example.ticketmarketplace.data.model.WalletTicketUi
+import com.example.ticketmarketplace.ui.components.BarcodeImage
+import com.example.ticketmarketplace.ui.components.ErrorState
 import com.example.ticketmarketplace.ui.components.TicketStubCard
 import com.example.ticketmarketplace.ui.theme.Available
 
@@ -35,8 +39,8 @@ fun WalletScreen(viewModel: WalletViewModel = hiltViewModel()) {
             uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-            uiState.errorMessage != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(uiState.errorMessage ?: "", color = MaterialTheme.colorScheme.error)
+            uiState.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                ErrorState(error = uiState.error!!, onRetry = viewModel::load)
             }
             uiState.tickets.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.wallet_empty))
@@ -60,7 +64,13 @@ private fun WalletTicketRow(ticket: WalletTicketUi) {
             Column(Modifier.padding(12.dp)) {
                 Text(ticket.label, style = MaterialTheme.typography.titleSmall)
                 Text(ticket.price.formatted(), style = MaterialTheme.typography.bodySmall)
-                Text(ticket.barcode, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(6.dp))
+                BarcodeImage(ticket.barcode, width = 180.dp, height = 44.dp)
+                Text(
+                    ticket.barcode,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         },
         rightContent = {
